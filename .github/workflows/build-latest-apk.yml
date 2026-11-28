@@ -99,6 +99,17 @@ jobs:
           fi
           SOURCE="$(find "$PROJECT_DIR/app/src/main/java" -type f -name MainActivity.kt -print -quit)"
           ACTUAL_PACKAGE="$(grep -m1 -E '^\s*package\s+' "$SOURCE" | sed -E 's/^\s*package\s+([^ ;]+).*$/\1/' || true)"
+          # Temporary diagnostic: inspect the Kotlin call/signature that failed in the previous run.
+          python3 - "$SOURCE" <<'PY'
+          import pathlib,re,sys
+          lines=pathlib.Path(sys.argv[1]).read_text().splitlines()
+          print("=== Kotlin lines 1718-1748 ===")
+          for n in range(1718,min(1748,len(lines))+1): print(f"{n}: {lines[n-1]}")
+          print("=== Lines containing breathScale or animDuration ===")
+          for n,line in enumerate(lines,1):
+              if "breathScale" in line or "animDuration" in line:
+                  print(f"{n}: {line}")
+          PY
           if [ "$ACTUAL_PACKAGE" != "$PACKAGE" ]; then
             echo "::error::Package mismatch: expected $PACKAGE but source declares $ACTUAL_PACKAGE"
             exit 1
